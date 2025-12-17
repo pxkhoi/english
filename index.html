@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EnglishMaster 30 - Học Tiếng Anh Toàn Diện</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        /* Custom scrollbar for chat */
+        .chat-scroll::-webkit-scrollbar { width: 6px; }
+        .chat-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+        .chat-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .chat-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .tab-btn.active { border-bottom-color: #4f46e5; color: #4f46e5; font-weight: 600; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+    <!-- Import Google Gemini SDK via ESM -->
+    <script type="importmap">
+    {
+      "imports": {
+        "@google/genai": "https://esm.run/@google/genai"
+      }
+    }
+    </script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-slate-100 text-slate-900 h-screen overflow-hidden flex">
+
+    <!-- Mobile Overlay -->
+    <div id="mobile-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-20 hidden lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed lg:relative top-0 left-0 z-30 h-full w-80 bg-white border-r border-slate-200 shadow-xl lg:shadow-none transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <div>
+                <h1 class="text-xl font-bold text-indigo-600">EnglishMaster</h1>
+                <p class="text-xs text-slate-500 font-medium tracking-wider uppercase mt-1">30 Ngày Thử Thách</p>
+            </div>
+            <button id="close-sidebar" class="lg:hidden text-slate-400 hover:text-slate-600">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+        </div>
+
+        <div id="lesson-list" class="flex-1 overflow-y-auto p-4 space-y-2">
+            <!-- Lessons will be injected here by JS -->
+        </div>
+
+        <div class="p-4 border-t border-slate-100 bg-slate-50">
+            <div id="progress-text" class="text-xs text-slate-500 text-center mb-2">Tiến độ: 0%</div>
+            <div class="w-full bg-slate-200 rounded-full h-1.5">
+                <div id="progress-bar" class="bg-green-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-full min-w-0 relative w-full">
+        
+        <!-- Mobile Header -->
+        <header class="lg:hidden bg-white px-4 py-3 border-b border-slate-200 flex items-center justify-between shrink-0">
+            <button id="open-sidebar" class="text-slate-500 hover:text-indigo-600 p-1">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="12" y2="12"/><line x1="3" x2="21" y1="18" y2="18"/></svg>
+            </button>
+            <span class="font-semibold text-slate-700">EnglishMaster 30</span>
+            <div class="w-8"></div>
+        </header>
+
+        <!-- Lesson Header -->
+        <div class="bg-white border-b border-slate-200 px-6 py-5 shrink-0">
+            <div class="flex items-center gap-2 mb-2">
+                <span id="lesson-level" class="px-2.5 py-0.5 rounded-md text-xs font-semibold uppercase tracking-wide bg-emerald-100 text-emerald-700">Beginner</span>
+                <span id="lesson-duration" class="text-slate-400 text-sm font-medium">• 10 mins</span>
+            </div>
+            <h2 id="lesson-title" class="text-2xl font-bold text-slate-900">Lesson Title</h2>
+            <p id="lesson-desc" class="text-slate-500 mt-1">Lesson description goes here.</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="bg-white border-b border-slate-200 px-6 flex gap-6 overflow-x-auto scrollbar-hide shrink-0">
+            <button onclick="switchTab('read')" class="tab-btn active flex items-center gap-2 py-4 border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors whitespace-nowrap px-1" data-tab="read">
+                <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                Bài Đọc (Text)
+            </button>
+            <button onclick="switchTab('watch')" class="tab-btn flex items-center gap-2 py-4 border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors whitespace-nowrap px-1" data-tab="watch">
+                <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2" ry="2"/><line x1="12" x2="12.01" y1="12" y2="12"/><line x1="16" x2="16.01" y1="12" y2="12"/><line x1="8" x2="8.01" y1="12" y2="12"/></svg>
+                Xem Video
+            </button>
+            <button onclick="switchTab('listen')" class="tab-btn flex items-center gap-2 py-4 border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors whitespace-nowrap px-1" data-tab="listen">
+                <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+                Nghe Audio
+            </button>
+            <button onclick="switchTab('tutor')" class="tab-btn flex items-center gap-2 py-4 border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors whitespace-nowrap px-1" data-tab="tutor">
+                <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M9 3v4"/><path d="M3 5h4"/><path d="M3 9h4"/></svg>
+                AI Gia Sư
+            </button>
+        </div>
+
+        <!-- Content Area -->
+        <main class="flex-1 overflow-y-auto p-4 md:p-8 bg-slate-50">
+            <div class="max-w-4xl mx-auto h-full">
+
+                <!-- Read Tab -->
+                <div id="content-read" class="tab-content active bg-white rounded-2xl shadow-sm border border-slate-200 p-8 min-h-full">
+                    <h3 class="text-lg font-bold text-slate-900 mb-6 border-b border-slate-100 pb-4">Nội dung bài học</h3>
+                    <div id="transcript-text" class="prose prose-slate prose-lg max-w-none text-slate-700 leading-relaxed whitespace-pre-line">
+                        Loading...
+                    </div>
+                </div>
+
+                <!-- Watch Tab -->
+                <div id="content-watch" class="tab-content h-full">
+                    <div class="flex flex-col gap-6 h-full">
+                        <div class="aspect-video w-full rounded-2xl overflow-hidden shadow-lg bg-black">
+                            <iframe id="video-frame" width="100%" height="100%" src="" title="Video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        </div>
+                        <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm text-blue-800">
+                            <strong>Mẹo:</strong> Hãy xem video một lần không phụ đề, sau đó mở tab "Bài Đọc" để vừa xem vừa đối chiếu.
+                        </div>
+                    </div>
+                </div>
+                
+                
+              
+                <!-- Listen Tab -->
+                <div id="content-listen" class="tab-content h-full">
+                    <div class="flex flex-col items-center justify-center h-full gap-8">
+                        <div class="bg-white p-8 rounded-3xl shadow-lg border border-slate-100 max-w-md w-full text-center">
+                            <div class="w-32 h-32 bg-indigo-100 rounded-full mx-auto mb-6 flex items-center justify-center text-indigo-500">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                            </div>
+                            <h3 id="audio-title" class="text-xl font-bold text-slate-900 mb-2">Lesson Title</h3>
+                            <p class="text-slate-500 mb-8">Audio Lesson</p>
+                            <audio id="audio-player" controls class="w-full">
+                                <source src="" type="audio/mpeg">
+                                Trình duyệt của bạn không hỗ trợ audio.
+                            </audio>
+                            <div id="audio-options" class="mt-4 space-y-2"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Tutor Tab -->
+                <div id="content-tutor" class="tab-content h-full">
+                    <div class="flex flex-col h-[600px] md:h-full bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="bg-indigo-50 p-4 border-b border-indigo-100 flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-semibold text-indigo-900">AI Gia Sư</h3>
+                                <p class="text-xs text-indigo-600">Hỏi đáp về bài học này</p>
+                            </div>
+                        </div>
+
+                        <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/50 chat-scroll">
+                            <!-- Chat messages -->
+                        </div>
+
+                        <div class="p-4 bg-white border-t border-slate-100">
+                            <div class="relative">
+                                <input type="text" id="chat-input" placeholder="Hỏi về từ vựng, ngữ pháp..." class="w-full pl-4 pr-12 py-3 bg-slate-100 border-none rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+                                <button id="send-btn" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                                </button>
+                            </div>
+                            <p class="text-[10px] text-slate-400 mt-2 text-center">Powered by Google Gemini</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script type="module">
+        import { GoogleGenAI } from "@google/genai";
+        import { lessons } from "./data/lessons.js";
+
+        // ==========================================
+        // CẤU HÌNH API KEY TẠI ĐÂY
+        // ==========================================
+        const API_KEY = 'DIEN_API_KEY_CUA_BAN_VAO_DAY'; 
+        // Ví dụ: 'AIzaSy...'
+        let currentLessonId = 1;
+        let chatSession = null;
+
+        // --- 2. DOM ELEMENTS ---
+        const lessonListEl = document.getElementById('lesson-list');
+        const contentRead = document.getElementById('content-read');
+        const contentWatch = document.getElementById('content-watch');
+        const contentListen = document.getElementById('content-listen');
+        const contentTutor = document.getElementById('content-tutor');
+        const videoFrame = document.getElementById('video-frame');
+        const audioPlayer = document.getElementById('audio-player');
+        const videoOptions = document.getElementById('video-options');
+        const audioOptions = document.getElementById('audio-options');
+        const chatMessages = document.getElementById('chat-messages');
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+        
+        // --- 3. UI FUNCTIONS ---
+        
+        // Render Sidebar
+        function renderSidebar() {
+            lessonListEl.innerHTML = '';
+            lessons.forEach(lesson => {
+                const btn = document.createElement('button');
+                const isActive = lesson.id === currentLessonId;
+                btn.className = `w-full text-left p-3 rounded-xl transition-all duration-200 group ${
+                    isActive 
+                    ? 'bg-indigo-600 text-white shadow-md' 
+                    : 'hover:bg-slate-50 text-slate-600 hover:text-indigo-600 border border-transparent hover:border-slate-100'
+                }`;
+                btn.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-full mb-1 inline-block ${isActive ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-500'}">
+                            Day ${lesson.id}
+                        </span>
+                        <span class="text-xs ${isActive ? 'text-indigo-200' : 'text-slate-400'}">${lesson.duration}</span>
+                    </div>
+                    <h3 class="font-semibold text-sm line-clamp-1">${lesson.title}</h3>
+                `;
+                btn.onclick = () => loadLesson(lesson.id);
+                lessonListEl.appendChild(btn);
+            });
+            
+            // Update Progress
+            const percentage = Math.floor((currentLessonId / lessons.length) * 100);
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+            document.getElementById('progress-text').innerText = `Tiến độ: ${percentage}%`;
+        }
+        
+        //Load Lesson Content
+        function loadLesson(id) {
+            currentLessonId = id;
+            const lesson = lessons.find(l => l.id === id);
+            
+            // Render Sidebar to update active state
+            renderSidebar();
+            
+            // Close mobile sidebar if open
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('mobile-overlay').classList.add('hidden');
+
+            // Update Header
+            document.getElementById('lesson-title').innerText = lesson.title;
+            document.getElementById('lesson-desc').innerText = lesson.description;
+            document.getElementById('lesson-duration').innerText = `• ${lesson.duration}`;
+            
+            const levelEl = document.getElementById('lesson-level');
+            levelEl.innerText = lesson.level;
+            levelEl.className = `px-2.5 py-0.5 rounded-md text-xs font-semibold uppercase tracking-wide ${
+                lesson.level === 'Beginner' ? 'bg-emerald-100 text-emerald-700' : 
+                lesson.level === 'Intermediate' ? 'bg-amber-100 text-amber-700' : 
+                'bg-rose-100 text-rose-700'
+            }`;
+
+            // Update Contents
+            document.getElementById('transcript-text').innerText = lesson.text;
+            videoFrame.src = `https://www.youtube.com/embed/${lesson.videoId}`;
+            document.getElementById('audio-title').innerText = lesson.title;
+            audioPlayer.querySelector('source').src = lesson.audioUrl;
+            audioPlayer.load();
+
+            // Render audio options if available
+            if (lesson.audioList && lesson.audioList.length > 0) {
+                audioOptions.innerHTML = '';
+                lesson.audioList.forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.className = 'w-full flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 transition-colors';
+                    btn.innerHTML = `<span>${item.label}</span><span class="text-xs text-slate-400">${item.url.split('/').pop()}</span>`;
+                    btn.onclick = () => {
+                        audioPlayer.querySelector('source').src = item.url;
+                        audioPlayer.load();
+                        audioPlayer.play();
+                    };
+                    audioOptions.appendChild(btn);
+                });
+                audioOptions.style.display = 'block';
+            } else {
+                audioOptions.innerHTML = '';
+                audioOptions.style.display = 'none';
+            }
+
+            // Reset AI Chat
+            initAIChat(lesson);
+        }
+       
+        // Tab Switching Logic
+        window.switchTab = (tabName) => {
+            // Hide all content
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            // Show selected
+            document.getElementById(`content-${tabName}`).classList.add('active');
+            
+            // Update buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if(btn.dataset.tab === tabName) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+        };
+
+        // Sidebar Toggling
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('mobile-overlay');
+        
+        document.getElementById('open-sidebar').onclick = () => {
+            sidebar.classList.remove('-translate-x-full');
+            overlay.classList.remove('hidden');
+        };
+        document.getElementById('close-sidebar').onclick = () => {
+            sidebar.classList.add('-translate-x-full');
+            overlay.classList.add('hidden');
+        };
+        overlay.onclick = () => {
+            sidebar.classList.add('-translate-x-full');
+            overlay.classList.add('hidden');
+        };
+
+        // --- 4. AI LOGIC ---
+        async function initAIChat(lesson) {
+            chatMessages.innerHTML = '';
+            addMessage('model', `Xin chào! Tôi là gia sư AI cho bài "${lesson.title}". Hãy hỏi tôi về từ vựng, ngữ pháp hoặc yêu cầu bài kiểm tra ngắn nhé!`);
+            
+            if (API_KEY === 'AIzaSyAxNzhDJswcmG2d-sI0rzz-zPX2Db-L5t8' || !API_KEY) {
+                addMessage('model', 'LƯU Ý: Bạn chưa nhập API Key trong code. Tính năng chat sẽ không hoạt động cho đến khi bạn điền key vào file index.html.', true);
+                chatSession = null;
+                return;
+            }
+
+            try {
+                const ai = new GoogleGenAI({ apiKey: 'AIzaSyAxNzhDJswcmG2d-sI0rzz-zPX2Db-L5t8' });
+                //const ai = new GoogleGenAI({ apiKey: API_KEY });
+                const systemInstruction = `
+                    You are an expert English Language Tutor for Vietnamese students.
+                    The student is currently studying: "${lesson.title}".
+                    Text content: """${lesson.text}"""
+                    
+                    Goals:
+                    1. Answer questions about vocabulary/grammar in Vietnamese.
+                    2. Correct mistakes gently.
+                    3. Provide short quizzes if asked.
+                `;
+
+                chatSession = ai.chats.create({
+                    model: 'gemini-2.5-flash',
+                    config: { systemInstruction }
+                });
+            } catch (e) {
+                console.error(e);
+                addMessage('model', 'Lỗi khởi tạo AI. Kiểm tra API Key của bạn.', true);
+            }
+        }
+
+        function addMessage(role, text, isError = false) {
+            const div = document.createElement('div');
+            div.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+            div.innerHTML = `
+                <div class="max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                    role === 'user' 
+                    ? 'bg-indigo-600 text-white rounded-br-none' 
+                    : isError 
+                        ? 'bg-red-50 text-red-600 border border-red-100 rounded-bl-none'
+                        : 'bg-white text-slate-700 shadow-sm border border-slate-100 rounded-bl-none'
+                }">
+                    ${text}
+                </div>
+            `;
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        async function handleSendMessage() {
+            const text = chatInput.value.trim();
+            if (!text) return;
+            if (!chatSession) {
+                alert("Vui lòng điền API Key vào code để chat.");
+                return;
+            }
+
+            addMessage('user', text);
+            chatInput.value = '';
+            
+            // Loading indicator
+            const loadingId = 'loading-' + Date.now();
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = loadingId;
+            loadingDiv.className = 'flex justify-start';
+            loadingDiv.innerHTML = `
+                <div class="bg-white px-4 py-3 rounded-2xl rounded-bl-none shadow-sm border border-slate-100 flex gap-1">
+                    <span class="w-2 h-2 bg-indigo-400 rounded-full animate-bounce"></span>
+                    <span class="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style="animation-delay: 150ms"></span>
+                    <span class="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style="animation-delay: 300ms"></span>
+                </div>
+            `;
+            chatMessages.appendChild(loadingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            try {
+                const response = await chatSession.sendMessage({ message: text });
+                document.getElementById(loadingId).remove();
+                addMessage('model', response.text);
+            } catch (error) {
+                document.getElementById(loadingId).remove();
+                addMessage('model', 'Có lỗi khi kết nối với AI.', true);
+            }
+        }
+
+        // Chat Event Listeners
+        sendBtn.onclick = handleSendMessage;
+        chatInput.onkeypress = (e) => {
+            if (e.key === 'Enter') handleSendMessage();
+        };
+
+        // --- 5. INIT ---
+        loadLesson(1);
+
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
